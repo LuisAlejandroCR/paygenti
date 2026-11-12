@@ -1,6 +1,7 @@
 // scripts/ux-audit.ts: screen-by-screen UI/UX audit (npm run ux:audit) — builds the web app, starts
-// the mock server on port 8792 (or targets UX_BASE_URL), drives every screen and state in 8 modes
-// (375/1280 px × light/dark × en/es), saves screenshots and writes ux-shots/report.md + report.ndjson.
+// the mock server on port 8792 (or targets UX_BASE_URL), drives every screen and state in 20
+// modes (320/375/390/430/1280 px × light/dark × en/es), saves screenshots and writes
+// ux-shots/report.md + report.ndjson.
 //
 // Checks per screen and mode: axe-core (serious/critical reported), horizontal overflow, interactive
 // targets under 44×44 px and console errors. Only the correct demo PIN (1234) is ever sent, so the
@@ -45,8 +46,12 @@ interface Mode {
   locale: "en-US" | "es-MX";
 }
 const MODES: Mode[] = [];
+// Phones from the narrowest (320) to the largest common (430), then desktop.
 for (const [width, height] of [
+  [320, 640],
   [375, 812],
+  [390, 844],
+  [430, 932],
   [1280, 800],
 ] as const)
   for (const scheme of ["light", "dark"] as const)
@@ -123,9 +128,21 @@ async function api<T>(path: string, init?: { method?: string; body?: unknown; to
   return data;
 }
 
+/** Charging needs an unlocked device: one token (stall PIN) for the API and every browser context. */
+let deviceTok = "";
+async function deviceToken(): Promise<string> {
+  if (!deviceTok)
+    deviceTok = (
+      await api<{ token: string }>(`/api/terminals/${TERMINAL}/unlock`, { body: { pin: PIN } })
+    ).token;
+  return deviceTok;
+}
+
 async function cancelOpen() {
   const d = await api<{ openSale: { id: string } | null }>(`/api/terminals/${TERMINAL}`);
-  if (d.openSale) await api(`/api/sales/${d.openSale.id}/cancel`, { body: {} }).catch(() => {});
+  const token = await deviceToken();
+  if (d.openSale)
+    await api(`/api/sales/${d.openSale.id}/cancel`, { body: {}, token }).catch(() => {});
 }
 
 let skus: string[] = [];
@@ -140,7 +157,10 @@ async function createSale(cart = true): Promise<SaleRef> {
           ],
         }
       : { amount: 4500 };
-  const { sale } = await api<{ sale: SaleRef }>(`/api/terminals/${TERMINAL}/sales`, { body });
+  const { sale } = await api<{ sale: SaleRef }>(`/api/terminals/${TERMINAL}/sales`, {
+    body,
+    token: await deviceToken(),
+  });
   return sale;
 }
 
@@ -787,6 +807,11 @@ async function main() {
         reducedMotion: "reduce",
         ...(mode.width < 768 && { isMobile: true, hasTouch: true }),
       });
+      const tk = await deviceToken();
+      await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+        `paygent.device.${TERMINAL}`,
+        tk,
+      ] as const);
       for (const screen of screens) {
         const r = await runScreen(context, screen, mode, s);
         results.push(r);
