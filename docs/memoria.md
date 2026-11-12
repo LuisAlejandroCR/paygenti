@@ -4,6 +4,19 @@
 
 # Memoria — paygent
 
+## 2026-11-12 — El teléfono del video va por la web, no por APK
+
+- Sin tiempo para el APK. Orden elegido: (a) la web en el navegador del teléfono o «Agregar a inicio»
+  (PWA ya instalable: manifest + SW + apple-touch-icon); (b) Expo descartado para el video porque NFC,
+  HCE y voz son módulos nativos y no corren en Expo Go; (c) TestFlight necesita build EAS y revisión.
+- Revisado a 375 y 390 px: cobro (desbloqueo, carrito, QR, PAGADO), pago del cliente, back office y
+  soundbox, sin scroll horizontal. Único arreglo: el PIN de `.login-card` quedaba en línea con su
+  etiqueta (campo de ~171 px); ahora va debajo, ancho completo, 48 px de alto y 16 px de letra (iOS no
+  hace zoom al enfocar).
+- ⏳ El `start_url` del manifest es `/soundbox?terminal=rosa-01`: en Android, «Agregar a inicio» desde
+  la caja abre la soundbox, no el cobro. Para el video, abrir `/` en el navegador.
+- ⏳ `npm run ux:audit` falla al sembrar: crea ventas sin token y recibe `CHARGE_AUTH_REQUIRED`.
+
 ## 2026-11-12 — La caja se oye más fuerte y la prueba muestra la cara
 
 - Probada en la caja real: las dos voces se oían, pero bajito, y en la prueba por serie la pantalla no

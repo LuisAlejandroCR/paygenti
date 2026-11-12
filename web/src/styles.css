@@ -1229,6 +1229,18 @@ button.row-btn {
 .login-card {
   max-width: 420px;
 }
+/* PIN label above a full-width field: inline it left a ~170 px box on a 375 px phone. 16 px font
+   keeps iOS Safari from zooming in on focus. */
+.login-card label {
+  display: grid;
+  gap: 6px;
+}
+.login-card input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
 .back-link {
   margin-top: 4px;
 }
