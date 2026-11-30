@@ -37,3 +37,7 @@ landing-raw/
 
 # Generated UI snapshot (scripts/ui-static.ts); internal docs live in a private repo
 docs/ui/
+.neon
+
+# Full-flash dumps of the voice box (esptool read_flash): contain secrets.h values, never commit.
+firmware/backups/*.bin
